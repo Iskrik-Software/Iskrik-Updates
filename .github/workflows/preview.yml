@@ -1,0 +1,37 @@
+name: Iskrik 2.9.0.3 signed transition
+on:
+  push:
+    branches: [release/iskrik-2903-transition]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat assets/Iskrik-part-* > Iskrik-3-Update.zip
+          cp assets/Iskrik-3-Update.zip.* .
+          cat > /tmp/SHA256SUMS <<'EOF'
+          55180639c794b9720ef30bc6ccb35f892cadebdbe97506755c2be6a8e9bf86a1  Iskrik-3-Update.zip
+          62a4c65baecbafa369a750389788ad0e51e55d10ce7aa69db38517152211e57e  Iskrik-3-Update.zip.sha256
+          d029d506f7962752a038c894a2c287dc0ef45cb76008db4dd20c0cac61c5978d  Iskrik-3-Update.zip.sig
+          EOF
+          sha256sum -c /tmp/SHA256SUMS
+          old=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
+          gh release create v2.9.0.3 Iskrik-3-Update.zip{,.sig,.sha256} --target e100b5f5df8e578f46c55434a1daa025b2cc9a1b --title "Искрик 2.9.0.2 → 3.0.0.3" --prerelease --latest=false --notes "Переходный выпуск только для подписанной 2.9.0.2. Завершите работу с очередью, закройте окно CRM и нажмите «Обновить» после назначения выпуска сервером. В окне появится 2.9.0.3. После перехода клиент имеет версию 3.0.0.3. Не распаковывайте ZIP вручную."
+          test "$old" = "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)"
+          gh release view v2.9.0.3 --json url,isPrerelease,assets --jq '[.url,.isPrerelease,(.assets|length)]'
+          gh release download v2.9.0.3 --dir verify
+          cd verify
+          sha256sum -c /tmp/SHA256SUMS
+          for f in Iskrik-3-Update.zip{,.sig,.sha256}; do
+            curl --retry 4 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.9.0.3/$f" -o "$f"
+          done
+          sha256sum -c /tmp/SHA256SUMS
+          echo "Stable $old"
