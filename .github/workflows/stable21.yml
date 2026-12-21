@@ -1,0 +1,37 @@
+name: Iskrik R16.21 stable
+on:
+  push:
+    branches: [release/stable-r16.21]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat assets/part-* > Iskrik-Update.zip
+          cp assets/Iskrik-Update.zip.* .
+          gh release download v25.0.26-R16.20 -p Iskrik-Setup.exe
+          test -s Iskrik-Setup.exe
+          sha256sum Iskrik-Setup.exe > /tmp/sums
+          sha256sum Iskrik-Update.zip* >> /tmp/sums
+          test "$(sha256sum Iskrik-Update.zip | cut -d' ' -f1)" = e69005b2588fe9dd0779cd16fa7597f4e009a7e6016f75f6d5ec03401486fea8
+          test "$(sha256sum Iskrik-Update.zip.sig | cut -d' ' -f1)" = 7d37b2272a2aa0eb59c70dd9b933a4c369f2f292b1439f693c615f9d4db0e336
+          test "$(cat Iskrik-Update.zip.sha256)" = "$(sha256sum Iskrik-Update.zip | cut -d' ' -f1)"
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v25.0.26-R16.20
+          tag=v25.0.26-R16.21
+          gh release create "$tag" Iskrik-Setup.exe Iskrik-Update.zip{,.sig,.sha256} --target e100b5f5df8e578f46c55434a1daa025b2cc9a1b --latest --title "Искрик R16.21 — переход на 2.9" --notes "Завершите сессию и сохраните настройки. В R16.20 нажмите «Обновить». После обновления до R16.21 можно установить 2.9 рядом с классической версией. Сохранённые настройки и вебхуки переносятся в новый профиль на том же ПК под той же учётной записью Windows. Для 2.9 нужен ключ активации. Классический ярлык остаётся доступен. Для новой установки классической версии используйте Iskrik-Setup.exe (R16.20), затем «Обновить»."
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$tag"
+          mkdir check && cd check
+          url=https://github.com/$GITHUB_REPOSITORY/releases
+          for f in Iskrik-Update.zip{,.sig,.sha256} Iskrik-Setup.exe; do
+            curl -fsSL --retry 5 "$url/latest/download/$f" -o "$f"
+          done
+          sha256sum -c /tmp/sums
+          curl -sS -D - -o /dev/null "$url/latest" | grep -iF "location: $url/tag/$tag"
