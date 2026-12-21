@@ -1,7 +1,7 @@
-name: Iskrik 3.0.0.4 signed update
+name: Iskrik 3.0.0.5 signed update
 on:
   push:
-    branches: [release/iskrik-3004]
+    branches: [release/iskrik-3005]
 permissions:
   contents: write
 jobs:
@@ -16,22 +16,24 @@ jobs:
         run: |
           set -euo pipefail
           cat assets/Iskrik-part-* > Iskrik-3-Update.zip
+          cat assets/Setup-part-* > Iskrik-3-Setup.exe
           cp assets/Iskrik-3-Update.zip.* .
           cat > /tmp/SHA256SUMS <<'EOF'
-          95aabc3a180343b5f2a5836ee889e2fa9afcfa67027395189ce6292578d84413  Iskrik-3-Update.zip
-          9f0bfcdd4ddd64fd96668dd805df58d9bb8c3102ea8097395a661a4315108f82  Iskrik-3-Update.zip.sha256
-          ab25257f0cc5a21061d479a9132a7901a20a9cd77a33c3db2bb7b4f2d841cc9c  Iskrik-3-Update.zip.sig
+          fd1ca056f618123ee46638528c8dad27b83dbb19be38637ceb656522114a9703  Iskrik-3-Update.zip
+          db29a278b8ea07da2b0227cb17511499f1ae378b31b82a2e38a7c227fe5339b8  Iskrik-3-Update.zip.sha256
+          a5e5696259eff97a28cdf085c3dd1414702d46e3e8042163c54a1c0488a7d06c  Iskrik-3-Update.zip.sig
+          eadf46f96300afbce345a53af04b4a1701b11bb895dd6006491287832f06cfa0  Iskrik-3-Setup.exe
           EOF
           sha256sum -c /tmp/SHA256SUMS
           old=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
-          gh release create v3.0.0.4 Iskrik-3-Update.zip{,.sig,.sha256} --target e100b5f5df8e578f46c55434a1daa025b2cc9a1b --title "Искрик 3.0.0.4 · Орбита" --latest=false --notes "Штатное обновление с версии 3.0.0.3 через кнопку «Обновить». Закройте окна CRM и завершите прозвон. Профиль переносится в Data рядом с программой. Старые данные сохраняются для отката. Возможен повторный вход в CRM. Для версии 2.9.0.2 сначала нужен переходный выпуск 2.9.0.3. Не распаковывайте ZIP поверх программы."
+          gh release create v3.0.0.5 Iskrik-3-Update.zip{,.sig,.sha256} Iskrik-3-Setup.exe --target e100b5f5df8e578f46c55434a1daa025b2cc9a1b --title "Искрик 3.0.0.5 · Орбита" --latest=false --notes "В Искрике 3.0.0.5 обновлены окно прозвона, история дел и мини-панель. Для первой установки скачайте Iskrik-3-Setup.exe. В установленной программе завершите звонки, закройте окна CRM и нажмите «Обновить». Не распаковывайте ZIP вручную. Для 2.9.0.2 сначала пройдите переходное обновление."
           test "$old" = "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)"
-          gh release view v3.0.0.4 --json url,isPrerelease,assets --jq '[.url,.isPrerelease,(.assets|length)]'
-          gh release download v3.0.0.4 --dir verify
+          gh release view v3.0.0.5 --json url,isPrerelease,assets --jq '[.url,.isPrerelease,(.assets|length)]'
+          gh release download v3.0.0.5 --dir verify
           cd verify
           sha256sum -c /tmp/SHA256SUMS
-          for f in Iskrik-3-Update.zip{,.sig,.sha256}; do
-            curl --retry 4 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v3.0.0.4/$f" -o "$f"
+          for f in Iskrik-3-Update.zip{,.sig,.sha256} Iskrik-3-Setup.exe; do
+            curl --retry 4 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v3.0.0.5/$f" -o "$f"
           done
           sha256sum -c /tmp/SHA256SUMS
           echo "Stable $old"
